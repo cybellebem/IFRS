@@ -11,7 +11,12 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:integration": "jest --selectProjects integration --runInBand",
+    "test:e2e": "jest tests/e2e --runInBand --testTimeout=30000",
+    "test": "jest --runInBand",
+    "test:unit": "jest --selectProjects unit",
+    "test:coverage": "jest --coverage --runInBand"
   },
   "keywords": [],
   "author": "",
@@ -19,11 +24,15 @@
   "type": "commonjs",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "cross-env": "^10.1.0",
     "eslint": "^10.11.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",
+    "jest": "^30.5.2",
     "nodemon": "^3.1.14",
-    "prettier": "^3.9.9"
+    "prettier": "^3.9.9",
+    "selenium-webdriver": "^4.51.0",
+    "supertest": "^7.3.2"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -33,6 +42,7 @@
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.24.4",
     "swagger-jsdoc": "^6.3.0",
-    "swagger-ui-express": "^5.0.1"
+    "swagger-ui-express": "^5.0.1",
+    "winston": "^3.19.0"
   }
 }

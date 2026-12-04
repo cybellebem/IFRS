@@ -3,7 +3,9 @@ const controller = require("../controllers/event.controller");
 const { authenticate, authorize } = require("../middlewares/auth.middleware");
 
 const router = express.Router();
-const adminOnly = [authenticate, authorize("admin")];
+const adminOnly = [authorize("admin")];
+
+router.use(authenticate);
 
 /**
  * @openapi
@@ -173,7 +175,7 @@ router.delete("/:id", ...adminOnly, controller.remove);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post("/:id/volunteers", authenticate, controller.addVolunteer);
+router.post("/:id/volunteers", controller.addVolunteer);
 
 /**
  * @openapi
@@ -199,6 +201,6 @@ router.post("/:id/volunteers", authenticate, controller.addVolunteer);
  *       '404':
  *         $ref: '#/components/responses/NotFound'
  */
-router.delete("/:id/volunteers/:volunteerId", authenticate, controller.removeVolunteer);
+router.delete("/:id/volunteers/:volunteerId", controller.removeVolunteer);
 
 module.exports = router;

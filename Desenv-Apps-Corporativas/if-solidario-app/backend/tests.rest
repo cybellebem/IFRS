@@ -53,12 +53,15 @@ Authorization: Bearer {{token}}
 
 ### Listar eventos
 GET {{baseUrl}}/events
+Authorization: Bearer {{token}}
 
 ### Detalhar evento com voluntários
 GET {{baseUrl}}/events/1
+Authorization: Bearer {{token}}
 
 ### Evento inexistente
 GET {{baseUrl}}/events/999
+Authorization: Bearer {{token}}
 
 ### Criar evento
 # @name createEvent

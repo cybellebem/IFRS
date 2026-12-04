@@ -4,6 +4,8 @@ const { authenticate } = require("../middlewares/auth.middleware");
 
 const router = express.Router();
 
+router.use(authenticate);
+
 /**
  * @openapi
  * /dashboard:
@@ -22,6 +24,6 @@ const router = express.Router();
  *       '401':
  *         $ref: '#/components/responses/Unauthorized'
  */
-router.get("/", authenticate, controller.show);
+router.get("/", controller.show);
 
 module.exports = router;

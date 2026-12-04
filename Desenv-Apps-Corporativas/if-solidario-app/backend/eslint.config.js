@@ -17,6 +17,13 @@ module.exports = [
       "prefer-const": "error",
       eqeqeq: "error",
       "no-var": "error",
+      "no-console": "error",
+    },
+  },
+  {
+    files: ["tests/**/*.js"],
+    languageOptions: {
+      globals: { ...globals.jest },
     },
   },
   prettier,

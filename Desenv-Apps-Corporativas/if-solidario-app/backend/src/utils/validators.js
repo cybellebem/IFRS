@@ -2,6 +2,40 @@ const AppError = require("../errors/AppError");
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const POSITIVE_INTEGER_REGEX = /^[1-9]\d*$/;
+
+/**
+ * Converte o valor em inteiro positivo, aceitando apenas número ou texto com dígitos.
+ * Rejeita booleanos, arrays, hexadecimal ("0x1A") e notação científica ("1e2"),
+ * que `Number()` aceitaria silenciosamente.
+ * @param {unknown} value
+ * @returns {number|null} O inteiro, ou `null` se o valor for inválido.
+ */
+function toPositiveInteger(value) {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
+  }
+  if (typeof value !== "string" || !POSITIVE_INTEGER_REGEX.test(value.trim())) {
+    return null;
+  }
+  const number = Number(value.trim());
+  return Number.isSafeInteger(number) ? number : null;
+}
+
+/**
+ * Verifica se o texto AAAA-MM-DD representa uma data que existe no calendário.
+ * `Date.parse("2026-02-31")` não falha (vira 03/03), por isso a data é
+ * reconstruída e comparada com o texto original.
+ * @param {string} text
+ * @returns {boolean}
+ */
+function isValidCalendarDate(text) {
+  if (!DATE_REGEX.test(text)) {
+    return false;
+  }
+  const date = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
+}
 
 /**
  * Converte um parâmetro de rota em id inteiro positivo.
@@ -11,8 +45,8 @@ const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
  * @throws {AppError} Quando o valor não é um inteiro positivo.
  */
 function parseId(value, label = "id") {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) {
+  const id = toPositiveInteger(value);
+  if (id === null) {
     throw AppError.badRequest(`O ${label} informado é inválido.`);
   }
   return id;
@@ -47,7 +81,7 @@ function requireEmail(value) {
 }
 
 /**
- * Valida uma data no formato YYYY-MM-DD.
+ * Valida uma data existente no formato YYYY-MM-DD.
  * @param {unknown} value
  * @param {string} field
  * @returns {string}
@@ -55,7 +89,7 @@ function requireEmail(value) {
  */
 function requireDate(value, field) {
   const date = requireText(value, field);
-  if (!DATE_REGEX.test(date) || Number.isNaN(Date.parse(date))) {
+  if (!isValidCalendarDate(date)) {
     throw AppError.badRequest(`O campo '${field}' deve estar no formato AAAA-MM-DD.`);
   }
   return date;
@@ -69,8 +103,8 @@ function requireDate(value, field) {
  * @throws {AppError}
  */
 function requirePositiveInteger(value, field) {
-  const number = Number(value);
-  if (!Number.isInteger(number) || number <= 0) {
+  const number = toPositiveInteger(value);
+  if (number === null) {
     throw AppError.badRequest(`O campo '${field}' deve ser um inteiro maior que zero.`);
   }
   return number;

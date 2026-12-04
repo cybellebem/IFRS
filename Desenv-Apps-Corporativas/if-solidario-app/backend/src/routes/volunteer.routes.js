@@ -3,6 +3,7 @@ const controller = require("../controllers/volunteer.controller");
 const { authenticate, authorize } = require("../middlewares/auth.middleware");
 
 const router = express.Router();
+const adminOnly = [authorize("admin")];
 
 router.use(authenticate);
 
@@ -57,7 +58,7 @@ router.use(authenticate);
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get("/", controller.list);
-router.post("/", authorize("admin"), controller.create);
+router.post("/", ...adminOnly, controller.create);
 
 /**
  * @openapi
@@ -122,7 +123,7 @@ router.post("/", authorize("admin"), controller.create);
  *         $ref: '#/components/responses/NotFound'
  */
 router.get("/:id", controller.show);
-router.put("/:id", authorize("admin"), controller.update);
-router.delete("/:id", authorize("admin"), controller.remove);
+router.put("/:id", ...adminOnly, controller.update);
+router.delete("/:id", ...adminOnly, controller.remove);
 
 module.exports = router;
