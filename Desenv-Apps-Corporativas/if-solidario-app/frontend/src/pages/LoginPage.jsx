@@ -33,7 +33,9 @@ export default function LoginPage() {
       <form className="card login__card" onSubmit={handleSubmit}>
         <h1>IF Solidário</h1>
 
-        <Alert message={error} />
+        <div data-testid="login-error">
+          <Alert message={error} />
+        </div>
 
         <label>
           E-mail
@@ -44,6 +46,7 @@ export default function LoginPage() {
             placeholder="nome@ifrs.edu.br"
             autoComplete="username"
             required
+            data-testid="login-email"
           />
         </label>
         <label>
@@ -54,9 +57,14 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
             required
+            data-testid="login-password"
           />
         </label>
-        <button className="btn btn--primary btn--block" disabled={submitting}>
+        <button
+          className="btn btn--primary btn--block"
+          disabled={submitting}
+          data-testid="login-submit"
+        >
           {submitting ? "Entrando..." : "Entrar"}
         </button>
       </form>

@@ -134,3 +134,29 @@ Rotas protegidas exigem o cabeçalho `Authorization: Bearer <token>`.
 | `/events`     | Lista de eventos com ocupação das vagas; admin cria, edita e exclui.             |
 | `/events/:id` | Detalhes do evento, inscrição e remoção de voluntários (bloqueia quando lotado). |
 | `/volunteers` | Lista de voluntários; admin cria, edita e exclui.                                |
+
+## Testes e Logs
+
+### Testes
+
+| Comando                    | O que roda                                         | Pré-requisitos                     |
+| -------------------------- | -------------------------------------------------- | ---------------------------------- |
+| `npm run test:unit`        | Testes unitários (Jest, com mocks)                 | nenhum                             |
+| `npm run test:integration` | Testes de integração (Jest + Supertest)            | MySQL rodando (o banco é resetado) |
+| `npm test`                 | Unitários + integração                             | MySQL rodando                      |
+| `npm run test:coverage`    | Unitários + integração com relatório de cobertura  | MySQL rodando                      |
+| `npm run test:e2e`         | Teste de ponta a ponta do login (Selenium/Firefox) | backend e frontend rodando         |
+| `npm run test:e2e:visual`  | Mesmo teste, com o navegador visível               | backend e frontend rodando         |
+
+O relatório HTML de cobertura fica em `backend/coverage/lcov-report/index.html`.
+
+**Atenção:** os testes de integração executam o `db:reset` antes de rodar, recriando o banco com os dados fictícios.
+
+### Logs
+
+Logs estruturados em JSON com **Winston**, gravados em `backend/logs/`:
+
+- `combined.log`: todos os níveis (`info`, `warn`, `error`)
+- `error.log`: somente erros
+
+São registrados: requisições HTTP (método, rota, status, duração, usuário), tentativas de login (sucesso e falha, com o motivo) e erros da aplicação (com stack). Senhas, tokens JWT e o cabeçalho `Authorization` **nunca** são registrados.
