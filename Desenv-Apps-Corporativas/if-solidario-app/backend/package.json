@@ -13,10 +13,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:integration": "jest --selectProjects integration --runInBand",
-    "test:e2e": "jest tests/e2e --runInBand --testTimeout=30000",
+    "test:e2e": "jest --config jest.e2e.config.js --runInBand",
     "test": "jest --runInBand",
     "test:unit": "jest --selectProjects unit",
-    "test:coverage": "jest --coverage --runInBand"
+    "test:coverage": "jest --coverage --runInBand",
+    "test:e2e:visual": "cross-env HEADLESS=false jest --config jest.e2e.config.js --runInBand"
   },
   "keywords": [],
   "author": "",
