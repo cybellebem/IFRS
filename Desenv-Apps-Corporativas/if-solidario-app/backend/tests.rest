@@ -1,5 +1,5 @@
 @baseUrl = http://localhost:3000
-@token = 
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6ImFkbWluQGlmcnMuZWR1LmJyIiwicm9sZSI6ImFkbWluIiwiaWF0IjoxNzk2NjY5MjUxLCJleHAiOjE3OTY2NzI4NTF9.9-fPvozVaZAiOyfX1zXKwI_bvogxNpK0Uja0ohQWQM4
 
 ### Status da API
 GET {{baseUrl}}/
