@@ -89,7 +89,11 @@ describe("POST /events", () => {
 
   it.each([
     ["sem nome", { nome: "" }, "O campo 'nome' é obrigatório."],
-    ["data inexistente", { data: "2027-02-31" }, "O campo 'data' deve estar no formato AAAA-MM-DD."],
+    [
+      "data inexistente",
+      { data: "2027-02-31" },
+      "O campo 'data' deve estar no formato AAAA-MM-DD.",
+    ],
     [
       "limite zero",
       { maximo_voluntarios: 0 },
@@ -120,10 +124,7 @@ describe("PUT /events/:id", () => {
   });
 
   it("404 quando o evento não existe (erro)", async () => {
-    const res = await request(app)
-      .put("/events/999999")
-      .set(bearer(adminToken))
-      .send(novoEvento());
+    const res = await request(app).put("/events/999999").set(bearer(adminToken)).send(novoEvento());
 
     expect(res.status).toBe(404);
   });

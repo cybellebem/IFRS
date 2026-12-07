@@ -1,4 +1,4 @@
-const database = require("../config/database");
+const prisma = require("../config/prisma");
 
 /**
  * @typedef {object} EventData
@@ -13,16 +13,45 @@ const database = require("../config/database");
  * @typedef {EventData & { id: number, total_voluntarios: number }} Event
  */
 
-const SELECT_EVENTS = `
-  SELECT e.id, e.nome, e.descricao, DATE_FORMAT(e.data, '%Y-%m-%d') AS data,
-         e.local, e.maximo_voluntarios,
-         CAST(COUNT(ev.voluntario_id) AS UNSIGNED) AS total_voluntarios
-  FROM eventos e
-  LEFT JOIN eventos_voluntarios ev ON ev.evento_id = e.id
-`;
+/** Inclui a contagem de inscrições (equivalente ao COUNT do LEFT JOIN). */
+const WITH_TOTAL = { _count: { select: { inscricoes: true } } };
+
+/** Colunas de voluntário devolvidas na lista de inscritos. */
+const VOLUNTEER_FIELDS = { id: true, nome: true, email: true, celular: true };
 
 /**
- * Model de eventos: acesso às tabelas `eventos` e `eventos_voluntarios`.
+ * Converte o registro do Prisma no formato devolvido pela API.
+ * @param {object} row Evento com `_count.inscricoes`.
+ * @returns {Event}
+ */
+function toEvent(row) {
+  return {
+    id: row.id,
+    nome: row.nome,
+    descricao: row.descricao,
+    data: row.data.toISOString().slice(0, 10), // Date → "YYYY-MM-DD"
+    local: row.local,
+    maximo_voluntarios: row.maximo_voluntarios,
+    total_voluntarios: row._count.inscricoes,
+  };
+}
+
+/**
+ * Converte os dados validados pelo service no formato do Prisma.
+ * @param {EventData} event
+ */
+function toRow(event) {
+  return {
+    nome: event.nome,
+    descricao: event.descricao,
+    data: new Date(`${event.data}T00:00:00Z`),
+    local: event.local,
+    maximo_voluntarios: event.maximo_voluntarios,
+  };
+}
+
+/**
+ * Model de eventos: acesso às tabelas `eventos` e `eventos_voluntarios` via Prisma.
  */
 class EventModel {
   /**
@@ -30,18 +59,21 @@ class EventModel {
    * @returns {Promise<Event[]>}
    */
   async findAll() {
-    const [rows] = await database.query(`${SELECT_EVENTS} GROUP BY e.id ORDER BY e.data`);
-    return rows;
+    const rows = await prisma.evento.findMany({
+      include: WITH_TOTAL,
+      orderBy: [{ data: "asc" }, { id: "asc" }],
+    });
+    return rows.map(toEvent);
   }
 
   /**
    * Busca um evento pelo id.
    * @param {number} id
-   * @returns {Promise<Event|undefined>}
+   * @returns {Promise<Event|null>}
    */
   async findById(id) {
-    const [rows] = await database.query(`${SELECT_EVENTS} WHERE e.id = ? GROUP BY e.id`, [id]);
-    return rows[0];
+    const row = await prisma.evento.findUnique({ where: { id }, include: WITH_TOTAL });
+    return row ? toEvent(row) : null;
   }
 
   /**
@@ -50,12 +82,8 @@ class EventModel {
    * @returns {Promise<number>} Id do evento criado.
    */
   async create(event) {
-    const [result] = await database.query(
-      `INSERT INTO eventos (nome, descricao, data, local, maximo_voluntarios)
-       VALUES (?, ?, ?, ?, ?)`,
-      [event.nome, event.descricao, event.data, event.local, event.maximo_voluntarios],
-    );
-    return result.insertId;
+    const { id } = await prisma.evento.create({ data: toRow(event), select: { id: true } });
+    return id;
   }
 
   /**
@@ -65,40 +93,31 @@ class EventModel {
    * @returns {Promise<boolean>} `true` se algum registro foi afetado.
    */
   async update(id, event) {
-    const [result] = await database.query(
-      `UPDATE eventos
-       SET nome = ?, descricao = ?, data = ?, local = ?, maximo_voluntarios = ?
-       WHERE id = ?`,
-      [event.nome, event.descricao, event.data, event.local, event.maximo_voluntarios, id],
-    );
-    return result.affectedRows > 0;
+    const { count } = await prisma.evento.updateMany({ where: { id }, data: toRow(event) });
+    return count > 0;
   }
 
   /**
-   * Remove um evento.
+   * Remove um evento (as inscrições são removidas em cascata pelo banco).
    * @param {number} id
    * @returns {Promise<boolean>} `true` se o evento existia.
    */
   async remove(id) {
-    const [result] = await database.query("DELETE FROM eventos WHERE id = ?", [id]);
-    return result.affectedRows > 0;
+    const { count } = await prisma.evento.deleteMany({ where: { id } });
+    return count > 0;
   }
 
   /**
-   * Lista os voluntários inscritos em um evento.
+   * Lista os voluntários inscritos em um evento, ordenados por nome.
    * @param {number} eventId
    * @returns {Promise<import("./volunteer.model").Volunteer[]>}
    */
-  async findVolunteers(eventId) {
-    const [rows] = await database.query(
-      `SELECT v.id, v.nome, v.email, v.celular
-       FROM voluntarios v
-       JOIN eventos_voluntarios ev ON ev.voluntario_id = v.id
-       WHERE ev.evento_id = ?
-       ORDER BY v.nome`,
-      [eventId],
-    );
-    return rows;
+  findVolunteers(eventId) {
+    return prisma.voluntario.findMany({
+      where: { inscricoes: { some: { evento_id: eventId } } },
+      select: VOLUNTEER_FIELDS,
+      orderBy: { nome: "asc" },
+    });
   }
 
   /**
@@ -108,11 +127,10 @@ class EventModel {
    * @returns {Promise<boolean>}
    */
   async hasVolunteer(eventId, volunteerId) {
-    const [rows] = await database.query(
-      "SELECT 1 FROM eventos_voluntarios WHERE evento_id = ? AND voluntario_id = ?",
-      [eventId, volunteerId],
-    );
-    return rows.length > 0;
+    const total = await prisma.eventoVoluntario.count({
+      where: { evento_id: eventId, voluntario_id: volunteerId },
+    });
+    return total > 0;
   }
 
   /**
@@ -122,10 +140,9 @@ class EventModel {
    * @returns {Promise<void>}
    */
   async addVolunteer(eventId, volunteerId) {
-    await database.query(
-      "INSERT INTO eventos_voluntarios (evento_id, voluntario_id) VALUES (?, ?)",
-      [eventId, volunteerId],
-    );
+    await prisma.eventoVoluntario.create({
+      data: { evento_id: eventId, voluntario_id: volunteerId },
+    });
   }
 
   /**
@@ -135,11 +152,10 @@ class EventModel {
    * @returns {Promise<boolean>} `true` se a inscrição existia.
    */
   async removeVolunteer(eventId, volunteerId) {
-    const [result] = await database.query(
-      "DELETE FROM eventos_voluntarios WHERE evento_id = ? AND voluntario_id = ?",
-      [eventId, volunteerId],
-    );
-    return result.affectedRows > 0;
+    const { count } = await prisma.eventoVoluntario.deleteMany({
+      where: { evento_id: eventId, voluntario_id: volunteerId },
+    });
+    return count > 0;
   }
 }
 

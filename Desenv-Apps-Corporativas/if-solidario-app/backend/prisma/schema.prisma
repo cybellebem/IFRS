@@ -1,0 +1,62 @@
+// Schema do Prisma: espelha as tabelas do antigo ddl.sql.
+// Os nomes das tabelas continuam em português (@@map), então os dados não mudam.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+/// Papéis de acesso (coluna `cargo`).
+enum Cargo {
+  admin
+  user
+}
+
+/// Usuários que fazem login no sistema.
+model Usuario {
+  id    Int    @id @default(autoincrement())
+  email String @unique @db.VarChar(150)
+  senha String @db.VarChar(255)
+  cargo Cargo  @default(user)
+
+  @@map("usuarios")
+}
+
+/// Eventos sociais com limite de voluntários.
+model Evento {
+  id                 Int                @id @default(autoincrement())
+  nome               String             @db.VarChar(150)
+  descricao          String             @db.Text
+  data               DateTime           @db.Date
+  local              String             @db.VarChar(200)
+  maximo_voluntarios Int
+  inscricoes         EventoVoluntario[]
+
+  @@map("eventos")
+}
+
+/// Voluntários cadastrados.
+model Voluntario {
+  id         Int                @id @default(autoincrement())
+  nome       String             @db.VarChar(150)
+  email      String             @unique @db.VarChar(150)
+  celular    String?            @db.VarChar(20)
+  inscricoes EventoVoluntario[]
+
+  @@map("voluntarios")
+}
+
+/// Inscrições (relação N:N entre eventos e voluntários).
+model EventoVoluntario {
+  evento_id     Int
+  voluntario_id Int
+  evento        Evento     @relation(fields: [evento_id], references: [id], onDelete: Cascade)
+  voluntario    Voluntario @relation(fields: [voluntario_id], references: [id], onDelete: Cascade)
+
+  @@id([evento_id, voluntario_id])
+  @@index([voluntario_id])
+  @@map("eventos_voluntarios")
+}

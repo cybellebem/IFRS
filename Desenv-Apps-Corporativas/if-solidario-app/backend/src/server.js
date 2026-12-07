@@ -1,7 +1,7 @@
 require("dotenv").config();
 
 const app = require("./app");
-const database = require("./config/database");
+const prisma = require("./config/prisma");
 const logger = require("./config/logger");
 const { exitAfterFlush } = require("./config/logger");
 
@@ -17,7 +17,7 @@ async function startServer() {
   }
 
   try {
-    await database.query("SELECT 1");
+    await prisma.$queryRaw`SELECT 1`;
     logger.info("Banco de dados conectado com sucesso");
 
     app.listen(PORT, () => {

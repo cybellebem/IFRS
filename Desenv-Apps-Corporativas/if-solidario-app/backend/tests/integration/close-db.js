@@ -1,5 +1,5 @@
-const pool = require("../../src/config/database");
+const prisma = require("../../src/config/prisma");
 
-// Fecha o pool do MySQL ao fim de cada arquivo de teste,
+// Encerra a conexão do Prisma ao fim de cada arquivo de teste,
 // evitando o aviso "Jest did not exit" por conexões abertas.
-afterAll(() => pool.end());
+afterAll(() => prisma.$disconnect());

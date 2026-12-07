@@ -1,4 +1,4 @@
-const database = require("../config/database");
+const prisma = require("../config/prisma");
 
 /**
  * @typedef {object} User
@@ -9,20 +9,19 @@ const database = require("../config/database");
  */
 
 /**
- * Model de usuários: acesso à tabela `usuarios`.
+ * Model de usuários: acesso à tabela `usuarios` via Prisma.
  */
 class UserModel {
   /**
    * Busca um usuário pelo e-mail.
    * @param {string} email
-   * @returns {Promise<User|undefined>}
+   * @returns {Promise<User|null>}
    */
-  async findByEmail(email) {
-    const [rows] = await database.query(
-      "SELECT id, email, senha, cargo FROM usuarios WHERE email = ?",
-      [email],
-    );
-    return rows[0];
+  findByEmail(email) {
+    return prisma.usuario.findUnique({
+      where: { email },
+      select: { id: true, email: true, senha: true, cargo: true },
+    });
   }
 }
 

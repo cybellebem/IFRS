@@ -1,4 +1,4 @@
-const database = require("../config/database");
+const prisma = require("../config/prisma");
 
 /**
  * @typedef {object} VolunteerData
@@ -11,47 +11,37 @@ const database = require("../config/database");
  * @typedef {VolunteerData & { id: number }} Volunteer
  */
 
-const VOLUNTEER_COLUMNS = "id, nome, email, celular";
+/** Colunas devolvidas pela API (equivalente a "SELECT id, nome, email, celular"). */
+const VOLUNTEER_FIELDS = { id: true, nome: true, email: true, celular: true };
 
 /**
- * Model de voluntários: acesso à tabela `voluntarios`.
+ * Model de voluntários: acesso à tabela `voluntarios` via Prisma.
  */
 class VolunteerModel {
   /**
-   * Lista todos os voluntários.
+   * Lista todos os voluntários, ordenados por nome.
    * @returns {Promise<Volunteer[]>}
    */
-  async findAll() {
-    const [rows] = await database.query(
-      `SELECT ${VOLUNTEER_COLUMNS} FROM voluntarios ORDER BY nome`,
-    );
-    return rows;
+  findAll() {
+    return prisma.voluntario.findMany({ select: VOLUNTEER_FIELDS, orderBy: { nome: "asc" } });
   }
 
   /**
    * Busca um voluntário pelo id.
    * @param {number} id
-   * @returns {Promise<Volunteer|undefined>}
+   * @returns {Promise<Volunteer|null>}
    */
-  async findById(id) {
-    const [rows] = await database.query(
-      `SELECT ${VOLUNTEER_COLUMNS} FROM voluntarios WHERE id = ?`,
-      [id],
-    );
-    return rows[0];
+  findById(id) {
+    return prisma.voluntario.findUnique({ where: { id }, select: VOLUNTEER_FIELDS });
   }
 
   /**
    * Busca um voluntário pelo e-mail.
    * @param {string} email
-   * @returns {Promise<Volunteer|undefined>}
+   * @returns {Promise<Volunteer|null>}
    */
-  async findByEmail(email) {
-    const [rows] = await database.query(
-      `SELECT ${VOLUNTEER_COLUMNS} FROM voluntarios WHERE email = ?`,
-      [email],
-    );
-    return rows[0];
+  findByEmail(email) {
+    return prisma.voluntario.findUnique({ where: { email }, select: VOLUNTEER_FIELDS });
   }
 
   /**
@@ -60,11 +50,11 @@ class VolunteerModel {
    * @returns {Promise<number>} Id do voluntário criado.
    */
   async create(volunteer) {
-    const [result] = await database.query(
-      "INSERT INTO voluntarios (nome, email, celular) VALUES (?, ?, ?)",
-      [volunteer.nome, volunteer.email, volunteer.celular],
-    );
-    return result.insertId;
+    const { id } = await prisma.voluntario.create({
+      data: { nome: volunteer.nome, email: volunteer.email, celular: volunteer.celular },
+      select: { id: true },
+    });
+    return id;
   }
 
   /**
@@ -74,30 +64,29 @@ class VolunteerModel {
    * @returns {Promise<boolean>} `true` se algum registro foi afetado.
    */
   async update(id, volunteer) {
-    const [result] = await database.query(
-      "UPDATE voluntarios SET nome = ?, email = ?, celular = ? WHERE id = ?",
-      [volunteer.nome, volunteer.email, volunteer.celular, id],
-    );
-    return result.affectedRows > 0;
+    const { count } = await prisma.voluntario.updateMany({
+      where: { id },
+      data: { nome: volunteer.nome, email: volunteer.email, celular: volunteer.celular },
+    });
+    return count > 0;
   }
 
   /**
-   * Remove um voluntário (as inscrições são removidas em cascata).
+   * Remove um voluntário (as inscrições são removidas em cascata pelo banco).
    * @param {number} id
    * @returns {Promise<boolean>} `true` se o voluntário existia.
    */
   async remove(id) {
-    const [result] = await database.query("DELETE FROM voluntarios WHERE id = ?", [id]);
-    return result.affectedRows > 0;
+    const { count } = await prisma.voluntario.deleteMany({ where: { id } });
+    return count > 0;
   }
 
   /**
    * Conta o total de voluntários cadastrados.
    * @returns {Promise<number>}
    */
-  async count() {
-    const [[{ total }]] = await database.query("SELECT COUNT(*) AS total FROM voluntarios");
-    return total;
+  count() {
+    return prisma.voluntario.count();
   }
 }
 

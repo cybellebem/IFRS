@@ -1,4 +1,4 @@
-jest.mock("../../../src/config/database", () => ({ query: jest.fn() }));
+jest.mock("../../../src/config/prisma", () => ({}));
 
 const { VolunteerService } = require("../../../src/services/volunteer.service");
 

@@ -1,4 +1,4 @@
-jest.mock("../../../src/config/database", () => ({ query: jest.fn() }));
+jest.mock("../../../src/config/prisma", () => ({}));
 
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");

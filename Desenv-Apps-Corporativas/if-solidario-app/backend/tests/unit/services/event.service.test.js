@@ -1,4 +1,4 @@
-jest.mock("../../../src/config/database", () => ({ query: jest.fn() }));
+jest.mock("../../../src/config/prisma", () => ({}));
 
 const { EventService } = require("../../../src/services/event.service");
 const AppError = require("../../../src/errors/AppError");
